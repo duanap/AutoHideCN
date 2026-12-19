@@ -1,3 +1,9 @@
+# v1.5.0-rc.1 验证记录
+
+本地 Linux 测试宿主模拟系统调用，执行了 28 项输入和点击断言、五档 DPI 下的深浅色布局绘制及 100 次布局和主题切换。均通过。替代工具链生成的本地 EXE 未在 Windows 上运行。发行构建使用 build-linux.sh，实际结果以对应构建记录为准。
+
+待实机验证：启动、主题广播、托盘、真实双击和自动隐藏、Explorer 重启、开机启动、跨屏及退出恢复。以下是旧版本记录。
+
 # v1.4.1 修复验证 · 2026-11-05
 
 修复范围：第二次按下鼠标时不改变图标窗口；第二次松开且仍命中桌面空白处后，等待 75 毫秒再执行显式显示／隐藏。连续点击中按钮仍按住时继续等待；禁用功能或桌面窗口变化时取消操作。自动隐藏倒计时不会抢占待执行的双击切换。
@@ -67,3 +73,4 @@
 ## 实现参考
 
 桌面命中采用 Windows 的 [LVM_HITTEST](https://learn.microsoft.com/en-us/windows/win32/controls/lvm-hittest)，可见性监听采用进程范围内的 [SetWinEventHook](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-setwineventhook)。源码与测试均保留，便于复查和继续验证。
+

@@ -1,9 +1,9 @@
-"""Package v1.4.1; excludes personal settings and test executables."""
+"""Package v1.5.0-rc.1; excludes personal settings and test executables."""
 from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED
 import hashlib
 
-VERSION = '1.4.1'
+VERSION = '1.5.0-rc.1'
 root = Path(__file__).resolve().parent
 out = root / 'dist'
 out.mkdir(exist_ok=True)
@@ -14,8 +14,8 @@ sources = ['AutoHideCN_native.c', 'AutoHideCN.ico', 'AutoHideCN.res', 'AutoHideC
            'make_icon.py', 'build_icon_res.py', 'build-linux.sh', 'build-windows.cmd', 'release.py',
            'kernel32.def', 'user32.def', 'gdi32.def', 'shell32.def', 'advapi32.def', 'dwmapi.def',
            '.gitignore', 'tests/core.c', 'tests/runtime.c', 'tests/layout.c', 'tests/run-windows.ps1']
-for label, files, prefix in [('中文便携版', ['AutoHideCN.exe']+docs, ''),
-                            ('完整源码', ['AutoHideCN.exe']+docs+sources, f'AutoHideCN_v{VERSION}/')]:
+for label, files, prefix in [('windows-x64', ['AutoHideCN.exe']+docs, ''),
+                            ('source', docs+sources, f'AutoHideCN_v{VERSION}/')]:
     target = out/f'AutoHideCN_v{VERSION}_{label}.zip'
     with ZipFile(target, 'w', ZIP_DEFLATED, compresslevel=9) as archive:
         for name in files:
@@ -25,3 +25,4 @@ for label, files, prefix in [('中文便携版', ['AutoHideCN.exe']+docs, ''),
         assert not any(n.endswith('.ini') for n in archive.namelist())
     print(target.name, target.stat().st_size, 'bytes')
 print('EXE SHA256:', sha)
+

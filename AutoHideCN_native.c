@@ -1,6 +1,6 @@
 /*
  * AutoHideCN - simplified Chinese desktop icon auto-hide utility.
- * v1.4.1: validated desktop double-clicks, event-driven visibility and DPI-aware settings.
+ * v1.5.0-rc.1: native DPI-aware settings with light and dark system themes.
  * Pure Win32 / no CRT build for a portable Windows x64 EXE.
  * Independent implementation; no original SoftwareOK code or resources.
  * Compiles with clang -target x86_64-pc-windows-msvc and lld-link.
@@ -54,6 +54,8 @@ typedef WCHAR *LPWSTR;
 #define WM_CONTEXTMENU 0x007bu
 #define WM_USER 0x0400u
 #define WM_APP 0x8000u
+#define ES_CENTER 0x0001u
+#define WS_CLIPCHILDREN 0x02000000u
 #define WS_CHILD 0x40000000u
 #define WS_VISIBLE 0x10000000u
 #define WS_CAPTION 0x00c00000u
@@ -302,7 +304,7 @@ API BOOL RoundRect(HDC,int,int,int,int,int,int);
 API BOOL Ellipse(HDC,int,int,int,int);
 API BOOL MoveToEx(HDC,int,int,POINT*);
 API BOOL LineTo(HDC,int,int);
-API long DwmSetWindowAttribute(HWND,DWORD,const void*,DWORD);
+API LONG DwmSetWindowAttribute(HWND,DWORD,const void*,DWORD);
 API LONG RegOpenKeyExW(HKEY,LPCWSTR,DWORD,DWORD,HKEY*);
 API LONG RegQueryValueExW(HKEY,LPCWSTR,DWORD*,DWORD*,BYTE*,DWORD*);
 API LONG RegCreateKeyExW(HKEY,LPCWSTR,DWORD,LPWSTR,DWORD,DWORD,void*,HKEY*,DWORD*);
@@ -331,7 +333,7 @@ static HWND startup_switch, minimized_switch, topmost_switch;
 static HHOOK mouse_hook;
 static HICON app_icon;
 static HFONT regular_font,section_font,small_font,button_font;
-static HBRUSH white_brush;
+static HBRUSH edit_brush;
 static WNDPROC button_proc,edit_proc;
 static BOOL ui_check_state[256],ui_hover[256];
 static HANDLE visibility_hook,desktop_process;
@@ -750,88 +752,107 @@ static void text_at(HDC dc,LPCWSTR txt,int x,int y,int w,int h,HFONT font,COLORR
   DrawTextW(dc,txt,-1,&r,flags|DT_NOPREFIX);
   SelectObject(dc,old);
 }
+typedef struct {
+  COLORREF bg,panel,hair,ink,secondary,accent,contrast,hover,active,error;
+} Palette;
+static Palette colors;
+static const Palette light_colors={
+  0xfaf6f3,0xffffff,0xebe7e4,0x201f1e,0x625d58,0xc76600,0xffffff,0xfaf6f1,0xaf5900,0x1724b4
+};
+static const Palette dark_colors={
+  0x2a2624,0x363230,0x45403e,0xfafafa,0xc9c4c1,0xf2c660,0x201b16,0x413c39,0xe5b951,0x9999ff
+};
+static BOOL system_dark(void) {
+  HKEY key=0;DWORD light=1,size=sizeof(light),type=0;
+  if(RegOpenKeyExW(HKEY_CURRENT_USER,L"Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize",0,KEY_QUERY_VALUE,&key))return FALSE;
+  LONG result=RegQueryValueExW(key,L"AppsUseLightTheme",0,&type,(BYTE*)&light,&size);
+  RegCloseKey(key);
+  return !result && type==4 && size==sizeof(light) && light==0;
+}
+static void apply_theme(HWND window) {
+  BOOL dark=system_dark();
+  Palette next=dark?dark_colors:light_colors;
+  if(edit_brush && colors.bg==next.bg)return;
+  HBRUSH brush=CreateSolidBrush(next.panel);
+  if(!brush)return;
+  if(edit_brush)DeleteObject(edit_brush);
+  edit_brush=brush;colors=next;
+  DWORD corner=2,backdrop=2;
+  if(DwmSetWindowAttribute(window,20,&dark,sizeof(dark))<0)
+    DwmSetWindowAttribute(window,19,&dark,sizeof(dark));
+  DwmSetWindowAttribute(window,33,&corner,sizeof(corner));
+  DwmSetWindowAttribute(window,38,&backdrop,sizeof(backdrop));
+  InvalidateRect(window,0,FALSE);
+  HWND children[]={enabled_switch,seconds_edit,dblclick_switch,startup_switch,minimized_switch,topmost_switch,save_button};
+  for(UINT i=0;i<COUNT(children);i++)if(children[i])InvalidateRect(children[i],0,TRUE);
+}
+#define LABEL (DT_LEFT|DT_VCENTER|DT_SINGLELINE)
+/* Small line icons use the same DIP grid as the controls. */
+static void symbol(HDC dc,int id,int x,int y,COLORREF bg) {
+  COLORREF c=colors.ink;
+#define STROKE(a,b,d,e) line(dc,x+(a),y+(b),x+(d),y+(e),c,1)
+  switch(id){
+    case ID_ENABLED:
+      STROKE(0,8,5,3);STROKE(5,3,11,3);STROKE(11,3,16,8);
+      STROKE(16,8,11,13);STROKE(11,13,5,13);STROKE(5,13,0,8);
+      rounded(dc,x+5,y+5,7,7,4,bg,c);break;
+    case ID_SECONDS:
+      rounded(dc,x,y,16,16,8,bg,c);STROKE(8,3,8,8);STROKE(8,8,12,8);break;
+    case ID_DBLCLICK:
+      rounded(dc,x+2,y,12,16,6,bg,c);STROKE(8,0,8,7);STROKE(8,7,13,7);break;
+    case ID_STARTUP:
+      rounded(dc,x+1,y+1,15,15,8,bg,c);fill_area(dc,x+5,y,7,4,bg);STROKE(8,0,8,8);break;
+    case ID_MINIMIZED:
+      STROKE(0,9,3,3);STROKE(3,3,13,3);STROKE(13,3,16,9);
+      STROKE(16,9,16,14);STROKE(16,14,0,14);STROKE(0,14,0,9);
+      STROKE(0,9,5,9);STROKE(5,9,7,11);STROKE(7,11,10,11);
+      STROKE(10,11,12,9);STROKE(12,9,16,9);break;
+    case ID_TOPMOST:
+      STROKE(10,0,16,6);STROKE(16,6,11,9);STROKE(11,9,11,14);
+      STROKE(11,14,2,5);STROKE(2,5,7,5);STROKE(7,5,10,0);STROKE(6,10,0,16);break;
+  }
+#undef STROKE
+}
 static void paint_layout(HDC dc) {
-  COLORREF bg=RGBW(248,250,249),panel=RGBW(255,255,255),hair=RGBW(232,238,234);
-  COLORREF text=RGBW(36,51,41),muted=RGBW(120,133,124);
-  fill_area(dc,0,0,420,488,bg);
-  rounded(dc,16,16,388,412,10,panel,hair);
-  text_at(dc,L"自动隐藏",32,28,300,24,section_font,text,DT_LEFT|DT_VCENTER|DT_SINGLELINE);
-  text_at(dc,L"隐藏时间",32,98,190,28,regular_font,text,DT_LEFT|DT_VCENTER|DT_SINGLELINE);
-  rounded(dc,278,94,78,34,5,panel,GetFocus()==seconds_edit?RGBW(34,163,74):RGBW(211,221,215));
-  text_at(dc,L"秒",366,98,22,28,regular_font,muted,DT_LEFT|DT_VCENTER|DT_SINGLELINE);
-  line(dc,32,144,388,144,hair,1);
-  text_at(dc,L"双击隐藏 / 显示",32,158,320,24,section_font,text,DT_LEFT|DT_VCENTER|DT_SINGLELINE);
-  text_at(dc,L"双击桌面空白处，切换图标显示状态。",32,230,356,22,small_font,muted,DT_LEFT|DT_VCENTER|DT_SINGLELINE);
-  line(dc,32,264,388,264,hair,1);
-  text_at(dc,L"其他设置",32,278,300,24,section_font,text,DT_LEFT|DT_VCENTER|DT_SINGLELINE);
-  text_at(dc,ui_notice,20,434,242,48,small_font,notice_error?RGBW(183,56,42):RGBW(34,143,65),DT_LEFT|DT_VCENTER);
+  fill_area(dc,0,0,420,464,colors.bg);
+  for(int i=0;i<2;i++){
+    int y=42+i*192;
+    text_at(dc,i?L"启动与窗口":L"桌面图标",18,y-32,300,24,section_font,colors.ink,LABEL);
+    rounded(dc,16,y,388,144,7,colors.panel,colors.hair);
+    for(int j=1;j<3;j++)line(dc,17,y+48*j,403,y+48*j,colors.hair,1);
+  }
+  symbol(dc,ID_SECONDS,32,106,colors.panel);
+  text_at(dc,L"隐藏延时",60,90,180,48,regular_font,colors.ink,LABEL);
+  rounded(dc,278,98,84,32,4,colors.panel,GetFocus()==seconds_edit?colors.accent:colors.secondary);
+  text_at(dc,L"秒",372,90,24,48,regular_font,colors.ink,LABEL);
+  line(dc,16,396,404,396,colors.hair,1);
+  if(ui_notice[0])text_at(dc,ui_notice,16,403,270,58,small_font,notice_error?colors.error:colors.ink,DT_LEFT|0x10u);
+  else text_at(dc,L"关闭窗口后仍在托盘运行",16,396,270,68,small_font,colors.secondary,LABEL);
 }
-
-static void paint_switch(const DRAWITEMSTRUCT* di) {
-  HDC dc=di->hDC;RECT r=di->rcItem;WCHAR caption[120];
+static void paint_switch(const DRAWITEMSTRUCT *di) {
   int id=(int)di->CtlID;
-  int track_w=scale(38), track_h=scale(20), knob=scale(16), radius=scale(20);
-  int tx=r.right-track_w, ty=(r.top+r.bottom-track_h)/2;
-  int knob_x=ui_check_state[id]? tx+track_w-knob-scale(2) : tx+scale(2);
-  COLORREF on=RGBW(34,163,74), off=RGBW(210,218,213);
-  if(ui_hover[id]){on=RGBW(29,148,66);off=RGBW(192,205,197);}
-  if(di->itemState&ODS_SELECTED){on=RGBW(23,125,55);off=RGBW(176,192,182);}
-  HBRUSH bg=CreateSolidBrush(RGBW(255,255,255));
-  HGDIOBJ old=SelectObject(dc,(HGDIOBJ)bg);
-  FillRect(dc,&r,bg);
-  SelectObject(dc,old);DeleteObject((HGDIOBJ)bg);
-
+  HDC dc=di->hDC;WCHAR caption[80];
+  BOOL on=ui_check_state[id];
+  COLORREF bg=ui_hover[id]?colors.hover:colors.panel;
+  COLORREF accent=(di->itemState&ODS_SELECTED)?colors.active:colors.accent;
+  fill_area(dc,0,0,372,42,bg);
+  symbol(dc,id,8,13,bg);
   GetWindowTextW(di->hwndItem,caption,COUNT(caption));
-  { RECT txt=r; txt.right=tx-scale(14);
-    SetBkMode(dc,TRANSPARENT); SetTextColor(dc,RGBW(42,52,46));
-    old=SelectObject(dc,(HGDIOBJ)regular_font);
-    DrawTextW(dc,caption,-1,&txt,DT_LEFT|DT_VCENTER|DT_SINGLELINE|DT_NOPREFIX);
-    SelectObject(dc,old); }
-
-  { HBRUSH fill=CreateSolidBrush(ui_check_state[id]?on:off);
-    HGDIOBJ old_b=SelectObject(dc,(HGDIOBJ)fill);
-    HGDIOBJ pen=CreatePen(PS_SOLID,scale(1),ui_check_state[id]?on:RGBW(195,205,198));
-    HGDIOBJ old_p=SelectObject(dc,pen);
-    RoundRect(dc,tx,ty,tx+track_w,ty+track_h,radius,radius);
-    SelectObject(dc,old_b); SelectObject(dc,old_p);
-    DeleteObject((HGDIOBJ)fill); DeleteObject(pen); }
-
-  { HBRUSH fill=CreateSolidBrush(RGBW(255,255,255));
-    HGDIOBJ old_b=SelectObject(dc,(HGDIOBJ)fill);
-    HGDIOBJ pen=CreatePen(PS_SOLID,scale(1),RGBW(230,235,231));
-    HGDIOBJ old_p=SelectObject(dc,pen);
-    Ellipse(dc,knob_x,ty+scale(2),knob_x+knob,ty+scale(2)+knob);
-    SelectObject(dc,old_b); SelectObject(dc,old_p);
-    DeleteObject((HGDIOBJ)fill); DeleteObject(pen); }
-
-  if(di->itemState&ODS_FOCUS){RECT f=di->rcItem;f.left+=scale(2);f.right-=scale(2);f.top+=scale(2);f.bottom-=scale(2);DrawFocusRect(dc,&f);}
+  text_at(dc,caption,36,0,276,42,regular_font,colors.ink,LABEL);
+  rounded(dc,324,11,40,20,10,on?accent:bg,on?accent:colors.secondary);
+  COLORREF knob=on?colors.contrast:colors.secondary;
+  rounded(dc,on?348:328,15,12,12,6,knob,knob);
+  if(di->itemState&ODS_FOCUS)DrawFocusRect(dc,&di->rcItem);
 }
-
-static void paint_action_button(const DRAWITEMSTRUCT* di) {
-  int id=(int)di->CtlID,primary=(id==ID_APPLY);
-  int x=di->rcItem.left,y=di->rcItem.top;
-  int w=di->rcItem.right-x,h=di->rcItem.bottom-y;
-  COLORREF fill=primary?RGBW(34,163,74):RGBW(255,255,255);
-  COLORREF edge=primary?RGBW(34,163,74):RGBW(214,224,217);
-  COLORREF ink=primary?RGBW(255,255,255):RGBW(45,61,50);
-  WCHAR caption[48];RECT txt=di->rcItem;
-  HBRUSH b;HGDIOBJ old_b,p,old_p;
-  if(ui_hover[id])fill=RGBW(29,148,66);
-  if(di->itemState&ODS_SELECTED)fill=RGBW(23,125,55);
-  b=CreateSolidBrush(RGBW(248,250,249));FillRect(di->hDC,&di->rcItem,b);DeleteObject((HGDIOBJ)b);
-  b=CreateSolidBrush(fill);p=CreatePen(PS_SOLID,scale(1),edge);
-  old_b=SelectObject(di->hDC,(HGDIOBJ)b);old_p=SelectObject(di->hDC,p);
-  RoundRect(di->hDC,x,y,x+w,y+h,scale(10),scale(10));
-  SelectObject(di->hDC,old_b);SelectObject(di->hDC,old_p);
-  DeleteObject((HGDIOBJ)b);DeleteObject(p);
-  GetWindowTextW(di->hwndItem,caption,COUNT(caption));
-  SetBkMode(di->hDC,TRANSPARENT);SetTextColor(di->hDC,ink);
-  {HGDIOBJ old=SelectObject(di->hDC,(HGDIOBJ)button_font);
-    DrawTextW(di->hDC,caption,-1,&txt,DT_CENTER|DT_VCENTER|DT_SINGLELINE|DT_NOPREFIX);
-    SelectObject(di->hDC,old);}
+static void paint_action_button(const DRAWITEMSTRUCT *di) {
+  HDC dc=di->hDC;
+  COLORREF fill=(ui_hover[ID_APPLY] || (di->itemState&ODS_SELECTED))?colors.active:colors.accent;
+  fill_area(dc,0,0,104,34,colors.bg);
+  rounded(dc,0,0,104,34,5,fill,fill);
+  text_at(dc,L"保存设置",0,0,104,34,button_font,colors.contrast,DT_CENTER|DT_VCENTER|DT_SINGLELINE);
   if(di->itemState&ODS_FOCUS){
-    RECT f=di->rcItem;f.left+=scale(4);f.top+=scale(4);f.right-=scale(4);f.bottom-=scale(4);
-    DrawFocusRect(di->hDC,&f);
+    RECT f={scale(3),scale(3),scale(101),scale(31)};
+    DrawFocusRect(dc,&f);
   }
 }
 static BOOL is_switch_id(int id) {
@@ -853,27 +874,27 @@ static void move_control(HWND control_window,int x,int y,int width,int height) {
   SendMessageW(control_window,WM_SETFONT,(WPARAM)(UINT_PTR)regular_font,TRUE);
 }
 static void layout_ui(void) {
-  move_control(enabled_switch,32,58,356,30);
-  move_control(seconds_edit,286,100,62,24);
-  move_control(dblclick_switch,32,190,356,30);
-  move_control(startup_switch,32,310,356,30);
-  move_control(topmost_switch,32,346,356,30);
-  move_control(minimized_switch,32,382,356,30);
-  move_control(save_button,276,444,128,34);
+  move_control(enabled_switch,24,45,372,42);
+  move_control(seconds_edit,282,105,76,20);
+  move_control(dblclick_switch,24,141,372,42);
+  move_control(startup_switch,24,237,372,42);
+  move_control(minimized_switch,24,285,372,42);
+  move_control(topmost_switch,24,333,372,42);
+  move_control(save_button,300,413,104,34);
   InvalidateRect(main_window,0,TRUE);
 }
 static void create_ui(void) {
-  WCHAR number[24];create_fonts();white_brush=CreateSolidBrush(RGBW(255,255,255));
-  enabled_switch=control(L"BUTTON",L"启用自动隐藏",BS_OWNERDRAW|WS_TABSTOP,32,58,356,30,ID_ENABLED,0);
-  seconds_edit=control(L"EDIT",L"",WS_TABSTOP|ES_NUMBER|ES_AUTOHSCROLL,286,100,62,24,ID_SECONDS,0);
+  WCHAR number[24];create_fonts();apply_theme(main_window);
+  enabled_switch=control(L"BUTTON",L"自动隐藏桌面图标",BS_OWNERDRAW|WS_TABSTOP,24,45,372,42,ID_ENABLED,0);
+  seconds_edit=control(L"EDIT",L"",WS_TABSTOP|ES_CENTER|ES_NUMBER|ES_AUTOHSCROLL,282,105,76,20,ID_SECONDS,0);
   edit_proc=(WNDPROC)(UINT_PTR)SetWindowLongPtrW(seconds_edit,GWLP_WNDPROC,(LONGLONG)(UINT_PTR)number_proc);
   SendMessageW(seconds_edit,EM_SETLIMITTEXT,5,0);
   wnum(number,COUNT(number),(unsigned)seconds);SetWindowTextW(seconds_edit,number);
-  dblclick_switch=control(L"BUTTON",L"启用双击切换",BS_OWNERDRAW|WS_TABSTOP,32,190,356,30,ID_DBLCLICK,0);
-  startup_switch=control(L"BUTTON",L"开机自动启动",BS_OWNERDRAW|WS_TABSTOP,32,310,356,30,ID_STARTUP,0);
-  topmost_switch=control(L"BUTTON",L"窗口置顶",BS_OWNERDRAW|WS_TABSTOP,32,346,356,30,ID_TOPMOST,0);
-  minimized_switch=control(L"BUTTON",L"启动后隐藏至托盘",BS_OWNERDRAW|WS_TABSTOP,32,382,356,30,ID_MINIMIZED,0);
-  save_button=control(L"BUTTON",L"保存设置",BS_OWNERDRAW|WS_TABSTOP,276,444,128,34,ID_APPLY,0);
+  dblclick_switch=control(L"BUTTON",L"双击桌面空白处切换显示",BS_OWNERDRAW|WS_TABSTOP,24,141,372,42,ID_DBLCLICK,0);
+  startup_switch=control(L"BUTTON",L"开机自动启动",BS_OWNERDRAW|WS_TABSTOP,24,237,372,42,ID_STARTUP,0);
+  minimized_switch=control(L"BUTTON",L"启动后隐藏至托盘",BS_OWNERDRAW|WS_TABSTOP,24,285,372,42,ID_MINIMIZED,0);
+  topmost_switch=control(L"BUTTON",L"设置窗口置顶",BS_OWNERDRAW|WS_TABSTOP,24,333,372,42,ID_TOPMOST,0);
+  save_button=control(L"BUTTON",L"保存设置",BS_OWNERDRAW|WS_TABSTOP,300,413,104,34,ID_APPLY,0);
 
   checked(enabled_switch,enabled);
   checked(dblclick_switch,double_click_toggle);
@@ -932,6 +953,10 @@ static LRESULT window_proc(HWND window,UINT msg,WPARAM wp,LPARAM lp) {
     tray_registered=0;tray_add();refresh_desktop();return 0;
   }
   switch(msg){
+    case 0x001Au: /* WM_SETTINGCHANGE */
+    case 0x031Au: /* WM_THEMECHANGED */
+      if(main_window)apply_theme(window);
+      return DefWindowProcW(window,msg,wp,lp);
     case WM_CREATE:
       main_window=window;
       {typedef UINT (*WINDOW_DPI)(HWND);
@@ -991,8 +1016,8 @@ static LRESULT window_proc(HWND window,UINT msg,WPARAM wp,LPARAM lp) {
       else if(wp==TIMER_NOTICE){KillTimer(window,TIMER_NOTICE);ui_notice[0]=0;InvalidateRect(window,0,FALSE);}
       return 0;
     case WM_CTLCOLOREDIT:
-      SetBkColor((HDC)(UINT_PTR)wp,RGBW(255,255,255));SetTextColor((HDC)(UINT_PTR)wp,RGBW(36,51,41));
-      return (LRESULT)(UINT_PTR)white_brush;
+      SetBkColor((HDC)(UINT_PTR)wp,colors.panel);SetTextColor((HDC)(UINT_PTR)wp,colors.ink);
+      return (LRESULT)(UINT_PTR)edit_brush;
     case WM_DPICHANGED:{
       RECT *bounds=(RECT*)(UINT_PTR)lp;dpi=LOWORD(wp);create_fonts();layout_ui();
       SetWindowPos(window,0,bounds->left,bounds->top,bounds->right-bounds->left,bounds->bottom-bounds->top,0x4u|SWP_NOACTIVATE);
@@ -1016,7 +1041,7 @@ static LRESULT window_proc(HWND window,UINT msg,WPARAM wp,LPARAM lp) {
       if(section_font)DeleteObject((HGDIOBJ)section_font);
       if(small_font)DeleteObject((HGDIOBJ)small_font);
       if(button_font)DeleteObject((HGDIOBJ)button_font);
-      if(white_brush)DeleteObject((HGDIOBJ)white_brush);
+      if(edit_brush)DeleteObject((HGDIOBJ)edit_brush);
       PostQuitMessage(0);return 0;
   }
   return DefWindowProcW(window,msg,wp,lp);
@@ -1024,7 +1049,7 @@ static LRESULT window_proc(HWND window,UINT msg,WPARAM wp,LPARAM lp) {
 
 void Entry(void) {
   WNDCLASSEXW c={0};RECT r={0};MSG m={0};DWORD last_error;
-  HWND window;int x,y,w,h;DWORD style=WS_CAPTION|WS_SYSMENU|WS_MINIMIZEBOX;
+  HWND window;int x,y,w,h;DWORD style=WS_CLIPCHILDREN|WS_CAPTION|WS_SYSMENU|WS_MINIMIZEBOX;
   instance=(HINSTANCE)GetModuleHandleW(0);
   mutex=CreateMutexW(0,0,L"Local\\AutoHideCN_v1_SingleInstance");
   last_error=GetLastError();
@@ -1048,18 +1073,15 @@ void Entry(void) {
   c.lpszClassName=window_class;c.hCursor=LoadCursorW(0,IDC_ARROW);
   c.hIcon=app_icon;c.hIconSm=app_icon;c.hbrBackground=(HBRUSH)(UINT_PTR)(COLOR_WINDOW+1);
   if(!RegisterClassExW(&c)){if(mutex)CloseHandle(mutex);ExitProcess(1);}
-  r.right=scale(420);r.bottom=scale(488);
+  r.right=scale(420);r.bottom=scale(464);
   {typedef BOOL (*ADJUST_DPI)(RECT*,DWORD,BOOL,DWORD,UINT);
     ADJUST_DPI adjust=(ADJUST_DPI)GetProcAddress(GetModuleHandleW(L"user32.dll"),"AdjustWindowRectExForDpi");
     if(adjust)adjust(&r,style,0,0,dpi);else AdjustWindowRectEx(&r,style,0,0);}
   w=r.right-r.left;h=r.bottom-r.top;
   x=(GetSystemMetrics(SM_CXSCREEN)-w)/2;y=(GetSystemMetrics(SM_CYSCREEN)-h)/2;
-  window=CreateWindowExW(0,window_class,app_name,style,x,y,w,h,0,0,instance,0);
+  window=CreateWindowExW(0,window_class,L"AutoHideCN",style,x,y,w,h,0,0,instance,0);
   if(!window){if(mutex)CloseHandle(mutex);ExitProcess(1);}
-  {COLORREF caption=RGBW(248,250,249),caption_text=RGBW(36,51,41);DWORD corner=2;
-    DwmSetWindowAttribute(window,35,&caption,sizeof(caption));
-    DwmSetWindowAttribute(window,36,&caption_text,sizeof(caption_text));
-    DwmSetWindowAttribute(window,33,&corner,sizeof(corner));}
+
   SetWindowPos(window,always_on_top?HWND_TOPMOST:HWND_NOTOPMOST,0,0,0,0,SWP_NOMOVE|SWP_NOSIZE|SWP_NOACTIVATE);
   if(!start_minimized || !tray_registered){ShowWindow(window,SW_SHOWNORMAL);UpdateWindow(window);SetFocus(enabled_switch);}
   while(GetMessageW(&m,0,0,0)>0){

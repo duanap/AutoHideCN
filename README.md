@@ -1,4 +1,10 @@
-# AutoHideCN v1.4.1
+# AutoHideCN v1.5.0-rc.1
+
+[下载发行版](https://github.com/duanap/AutoHideDesktopIcons/releases) · [中文更新日志](CHANGELOG.md) · [验证记录](TEST-RESULTS.md)
+
+**预发行版**。在 Releases 中下载 AutoHideCN.exe 或 windows-x64 便携包。升级前从托盘退出旧版本，保留原有 INI。请勿同时运行两个版本。
+
+设置分为「桌面图标」和「启动与窗口」。窗口跟随 Windows 应用颜色模式，兼容系统会使用原生圆角与云母背景。旧系统使用普通标题栏。切换系统主题无需重新保存设置。
 
 轻量的 Windows 桌面图标自动隐藏工具。采用 C11 和原生 Win32 API，支持 Windows 10／11 x64，单个 EXE 即可运行，无需安装运行库、数据库或后台服务。
 
@@ -48,7 +54,7 @@ always_on_top=0
 | --- | --- |
 | `AutoHideCN_native.c` | 界面、桌面命中、鼠标钩子、计时、配置和托盘 |
 | `AutoHideCN.manifest` | Per-Monitor V2 DPI、版本和普通用户权限 |
-| `build_icon_res.py` | 图标、清单与 1.4.1 版本资源；仅使用 Python 标准库 |
+| `build_icon_res.py` | 图标、清单与 1.5.0-rc.1 版本资源；仅使用 Python 标准库 |
 | `build-linux.sh`／`build-windows.cmd` | 原有构建入口，已更新 |
 | `tests/` | 核心逻辑、实机生命周期和 DPI 布局测试 |
 | `TEST-RESULTS.md` | 本次实际验证结果与未验证项目 |
@@ -57,7 +63,7 @@ always_on_top=0
 
 ## 构建
 
-推荐使用本次实际验证的 Linux／WSL 构建入口，需要 `clang`、`lld-link`、Python 3：
+使用 Linux／WSL 构建入口，需要 `clang`、`lld-link`、Python 3：
 
 ```sh
 sh build-linux.sh
@@ -65,7 +71,7 @@ sh build-linux.sh
 
 脚本生成 x64 Windows GUI EXE，开启 `-Wall -Wextra -Werror`，不链接 C／C++ 运行库。使用 `.def` 生成 Windows 系统导入库，不需要 Windows SDK。
 
-也可在 Visual Studio 的 **x64 Native Tools Command Prompt** 中运行 `build-windows.cmd`。脚本有可用 Python 时重建资源，否则使用源码包内的 `.res`。此 MSVC 构建路径本次未实测。
+也可在 Visual Studio 的 **x64 Native Tools Command Prompt** 中运行 `build-windows.cmd`。脚本需要 Python 3 重建资源或使用发行源码包内的 `.res`。此 MSVC 构建路径本次未实测。
 
 Windows 实机回归测试需要 WSL Debian 中的上述工具及 `x86_64-w64-mingw32-gcc`：
 
@@ -81,4 +87,5 @@ powershell -ExecutionPolicy Bypass -File .\tests\run-windows.ps1
 python3 release.py
 ```
 
-输出位于 `dist/`，包括中文便携包和完整源码包，不包含个人配置和测试生成的可执行文件。独立实现，不包含 SoftwareOK 原版代码或资源。
+输出位于 `dist/`，包括Windows x64 便携包和源码包，不包含个人配置和测试生成的可执行文件。独立实现，不包含 SoftwareOK 原版代码或资源。
+
