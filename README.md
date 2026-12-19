@@ -6,11 +6,13 @@
 
 定时隐藏 Windows 桌面图标，双击桌面空白处即可重新显示。
 
+[![CI](https://github.com/duanap/AutoHideCN/actions/workflows/ci.yml/badge.svg)](https://github.com/duanap/AutoHideCN/actions/workflows/ci.yml)
+[![MIT](https://img.shields.io/badge/License-MIT-287745?style=flat-square)](LICENSE)
 ![Windows 10 和 11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?style=flat-square)
 ![x64](https://img.shields.io/badge/架构-x64-555555?style=flat-square)
 ![原生 Win32](https://img.shields.io/badge/C11-Win32-0078D4?style=flat-square)
 
-**[下载发行版](https://github.com/duanap/AutoHideDesktopIcons/releases)**　·　[更新日志](CHANGELOG.md)　·　[反馈问题](https://github.com/duanap/AutoHideDesktopIcons/issues)
+**[下载发行版](https://github.com/duanap/AutoHideCN/releases)**　·　[更新日志](CHANGELOG.md)　·　[反馈问题](https://github.com/duanap/AutoHideCN/issues/new/choose)
 
 </div>
 
@@ -22,7 +24,7 @@
 
 适用于 Windows 10 和 11 x64。单个 EXE 即可运行，无需安装额外运行库。
 
-1. 打开[发行页面](https://github.com/duanap/AutoHideDesktopIcons/releases)，选择所需版本。标有 **Pre-release** 的版本供试用。
+1. 打开[发行页面](https://github.com/duanap/AutoHideCN/releases)，选择所需版本。标有 **Pre-release** 的版本供试用。
 2. 下载 `AutoHideCN.exe` 并放到固定目录，或下载文件名含 `windows-x64` 的便携包并解压。
 3. 运行程序，设置隐藏延时，点击「保存设置」。关闭窗口后程序继续在系统托盘运行。
 4. 双击桌面空白处切换图标显示状态。双击托盘图标可重新打开设置。
@@ -60,4 +62,7 @@
 - [目录与构建](docs/build.md)
 - [配置与升级](docs/configuration.md)
 - [测试方法](docs/testing.md) · [历史验证记录](docs/test-results.md)
-- [GitHub 图标许可声明](licenses/Octicons-MIT.txt)
+
+## 许可
+
+AutoHideCN 使用 [MIT 许可证](LICENSE)。发布副本或实质性部分时，请保留版权和许可声明。GitHub 标识来自 [Octicons](https://github.com/primer/octicons)，其[许可声明](licenses/Octicons-MIT.txt)单独保留。

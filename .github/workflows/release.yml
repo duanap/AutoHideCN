@@ -1,48 +1,46 @@
-name: 发布 Windows 版本
+name: Release
 on:
   push:
     branches: [main]
     paths: ['VERSION']
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
+concurrency: autohidecn-release
 jobs:
-  release:
+  ci:
     if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/ci.yml
+    with:
+      publish_assets: true
+  publish:
+    name: 发布已验证的构建
+    needs: ci
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 5
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
           fetch-depth: 0
-      - name: 核对版本和已有标签
-        id: version
-        run: |
-          python3 tests/version_test.py
-          version=$(cd scripts && python3 -c 'from version import VERSION; print(VERSION)')
-          echo "VERSION=$version" >> "$GITHUB_ENV"
-          if git show-ref --verify --quiet "refs/tags/v$version"; then
-            echo "标签已存在，跳过发布"
-          else
-            echo "publish=yes" >> "$GITHUB_OUTPUT"
-          fi
-      - name: 编译并检查 Windows x64 程序
-        run: |
-          if ! command -v lld-link; then
-            sudo apt-get update
-            sudo apt-get install -y lld
-          fi
-          sh scripts/build-linux.sh
-          file AutoHideCN.exe | grep -E 'PE32[+] executable.*GUI.*x86-64'
-          python3 scripts/release.py
-          (cd dist && sha256sum -c SHA256SUMS.txt)
-      - name: 发布便携版、源码和校验文件
-        if: steps.version.outputs.publish == 'yes'
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-files
+          path: dist
+      - name: 检查标签与校验和，发布中文说明
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          version=$(tr -d '\r\n' < VERSION)
+          if git show-ref --verify --quiet "refs/tags/v$version"; then
+            echo "标签已存在，跳过发布"
+            exit 0
+          fi
+          (cd dist && sha256sum -c SHA256SUMS.txt)
           flags=()
-          if [[ "$VERSION" == *-rc.* ]]; then flags+=(--prerelease); fi
-          gh release create "v$VERSION" dist/AutoHideCN.exe dist/AutoHideCN-"$VERSION"-*.zip dist/SHA256SUMS.txt \
-            --target "$GITHUB_SHA" "${flags[@]}" --title "AutoHideCN v$VERSION" --notes-file dist/notes.md
+          if [[ "$version" == *-rc.* ]]; then flags+=(--prerelease); fi
+          gh release create "v$version" dist/AutoHideCN.exe "dist/AutoHideCN-$version-source.zip" \
+            "dist/AutoHideCN-$version-windows-x64.zip" dist/SHA256SUMS.txt \
+            --target "$GITHUB_SHA" "${flags[@]}" --title "AutoHideCN v$version" --notes-file dist/notes.md

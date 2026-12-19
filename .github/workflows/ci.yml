@@ -1,0 +1,53 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      publish_assets:
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  verify:
+    name: 编译、测试与发行包检查
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: 准备链接器
+        run: |
+          if ! command -v lld-link; then
+            sudo apt-get update
+            sudo apt-get install -y lld
+          fi
+      - name: 核心逻辑、布局与版本测试
+        run: sh tests/run-portable.sh
+      - name: 严格编译与静态分析
+        run: |
+          sh scripts/build-linux.sh
+          clang -target x86_64-pc-windows-msvc -std=c11 -Wall -Wextra -Werror -fno-builtin \
+            --analyze -Xanalyzer -analyzer-output=text src/AutoHideCN_native.c 2>build/analysis.log || { cat build/analysis.log; exit 1; }
+          cat build/analysis.log
+          test ! -s build/analysis.log
+      - name: 校验发行包和独立源码构建
+        run: |
+          python3 scripts/release.py
+          python3 tests/check_artifacts.py
+          version=$(cd scripts && python3 -c 'from version import VERSION; print(VERSION)')
+          unzip -q "dist/AutoHideCN-$version-source.zip" -d build/check
+          cd "build/check/AutoHideCN-$version-source"
+          sh scripts/build-linux.sh
+          sh tests/run-portable.sh
+      - uses: actions/upload-artifact@v4
+        if: inputs.publish_assets
+        with:
+          name: release-files
+          path: dist/
+          if-no-files-found: error
+          retention-days: 1

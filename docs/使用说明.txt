@@ -7,4 +7,4 @@ AutoHideCN · Windows 10 / 11 x64
 若异常退出后桌面仍无图标，请在桌面右键菜单勾选「查看 → 显示桌面图标」。
 请勿同时运行多款图标隐藏工具。
 
-https://github.com/duanap/AutoHideDesktopIcons
+https://github.com/duanap/AutoHideCN

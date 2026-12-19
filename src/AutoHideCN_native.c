@@ -1027,7 +1027,7 @@ static LRESULT window_proc(HWND window,UINT msg,WPARAM wp,LPARAM lp) {
           return 0;
         case ID_GITHUB:
           if(code==BN_CLICKED && (INT_PTR)ShellExecuteW(window,L"open",
-              L"https://github.com/duanap/AutoHideDesktopIcons",0,0,SW_SHOWNORMAL)<=32)
+              L"https://github.com/duanap/AutoHideCN",0,0,SW_SHOWNORMAL)<=32)
             notice(L"无法打开 GitHub，请检查默认浏览器",1);
           return 0;
         case ID_APPLY:

@@ -7,6 +7,7 @@ API BOOL SetEnvironmentVariableW(LPCWSTR,LPCWSTR);
 static int failures,checks;
 static void expect(int result,const char *description){checks++;if(!result){failures++;printf("FAIL %s\n",description);}}
 static void reset_clicks(void){click_pending=click_released=click_burst=click_ready=0;}
+#include "logic_cases.h"
 static LRESULT fake_desktop_proc(HWND window,UINT msg,WPARAM wp,LPARAM lp){
   if(msg==LVM_HITTEST){LVHITTESTINFO *hit=(LVHITTESTINFO*)(UINT_PTR)lp;hit->flags=1;hit->iItem=-1;return -1;}
   if(msg==WM_TIMER && wp==TIMER_TOGGLE){finish_toggle();return 0;}
@@ -21,49 +22,7 @@ static void gesture_pair(POINT point,DWORD time){
 }
 int main(void){
   SetProcessDPIAware();
-  POINT p={100,100},far={1000,1000};DWORD dt=GetDoubleClickTime();
-  expect(parse_seconds(L"1")==1,"minimum seconds");
-  expect(parse_seconds(L"10800")==10800,"maximum seconds");
-  expect(parse_seconds(L"37")==37,"legacy custom seconds");
-  expect(parse_seconds(L"")==-1,"empty rejected");
-  expect(parse_seconds(L"0")==-1,"zero rejected");
-  expect(parse_seconds(L"10801")==-1,"out of range rejected");
-  expect(parse_seconds(L"99999999999999999999")==-1,"overflow rejected");
-  expect(parse_seconds(L"1.5")==-1,"decimal rejected");
-  expect(parse_seconds(L"-1")==-1,"negative rejected");
-  expect(parse_seconds(L"5x")==-1,"trailing text rejected");
-  expect(!digits_only(L"ab")&&!digits_only(L"1\n2")&&digits_only(L"10800"),"character validation");
-  reset_clicks();
-  expect(!register_click(WM_LBUTTONDOWN,p,1000,1),"single down");
-  register_click(WM_LBUTTONUP,p,1010,0);
-  expect(!register_click(WM_LBUTTONDOWN,p,1020,1),"second down must not hide before Explorer releases");
-  expect(register_click(WM_LBUTTONUP,p,1030,1),"valid double click commits on second release");
-  expect(!register_click(WM_LBUTTONUP,p,1031,1),"duplicate release does not toggle again");
-  expect(!register_click(WM_LBUTTONDOWN,p,1040,1),"triple consumed");
-  register_click(WM_LBUTTONUP,p,1050,0);
-  expect(!register_click(WM_LBUTTONDOWN,p,1060,1),"quadruple consumed");
-  register_click(WM_LBUTTONUP,p,1070,0);
-  expect(!register_click(WM_LBUTTONDOWN,p,1060+dt+1,1),"new burst begins");
-  register_click(WM_LBUTTONUP,p,1060+dt+2,0);
-  expect(!register_click(WM_LBUTTONDOWN,p,1060+dt+3,1),"next separated pair waits for release");
-  expect(register_click(WM_LBUTTONUP,p,1060+dt+4,1),"next separated pair fires on release");
-  reset_clicks();register_click(WM_LBUTTONDOWN,p,1000,1);register_click(WM_LBUTTONUP,p,1010,0);
-  expect(!register_click(WM_LBUTTONDOWN,far,1020,1),"distant second click rejected");
-  reset_clicks();register_click(WM_LBUTTONDOWN,p,1000,1);register_click(WM_LBUTTONUP,far,1010,0);
-  expect(!register_click(WM_LBUTTONDOWN,p,1020,1),"drag rejected");
-  reset_clicks();register_click(WM_LBUTTONDOWN,p,1000,1);register_click(WM_LBUTTONUP,p,1010,0);
-  expect(!register_click(WM_LBUTTONDOWN,p,1020,0),"icon/application second click rejected");
-  expect(!register_click(WM_LBUTTONDOWN,p,1030,1),"invalid click breaks pair");
-  reset_clicks();register_click(WM_LBUTTONDOWN,p,0xfffffff0u,1);register_click(WM_LBUTTONUP,p,0xfffffff1u,0);
-  expect(!register_click(WM_LBUTTONDOWN,p,4,1) && register_click(WM_LBUTTONUP,p,5,1),"timestamp wraparound");
-  reset_clicks();register_click(WM_LBUTTONDOWN,p,1000,1);register_click(WM_LBUTTONUP,p,1010,1);
-  register_click(WM_LBUTTONDOWN,p,1020,1);
-  expect(!register_click(WM_LBUTTONUP,far,1030,1),"second-click drag cancels toggle");
-  reset_clicks();register_click(WM_LBUTTONDOWN,p,1000,1);register_click(WM_LBUTTONUP,p,1010,1);
-  register_click(WM_LBUTTONDOWN,p,1020,1);
-  expect(!register_click(WM_LBUTTONUP,p,1030,0),"release over another window cancels toggle");
-  reset_clicks();register_click(WM_LBUTTONDOWN,p,1000,1);
-  expect(!register_click(WM_LBUTTONDOWN,p,1010,1),"two downs without release rejected");
+  check_logic();
   WCHAR path[1024];exe_folder(path,COUNT(path));path_append(path,COUNT(path),L"core-test.ini");
   WritePrivateProfileStringW(L"Other",L"keep",L"42",path);
   WritePrivateProfileStringW(config_section,L"old_mouse_button",L"2",path);

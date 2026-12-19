@@ -24,12 +24,12 @@ if len(notes) != 1 or not notes[0]:
 (dist / 'notes.md').write_text(notes[0] + '\n', encoding='utf-8')
 
 copyfile(exe, dist / exe.name)
-shared = ['CHANGELOG.md', 'licenses/Octicons-MIT.txt']
+shared = ['LICENSE', 'CHANGELOG.md', 'licenses/Octicons-MIT.txt']
 portable = ['AutoHideCN.exe', 'docs/使用说明.txt', *shared]
 source = ['VERSION', 'README.md', '.editorconfig', '.gitattributes', '.gitignore', *shared]
 for folder, suffixes in {
     'src': ('.c', '.h'), 'scripts': ('.py', '.cmd', '.sh'),
-    'tests': ('.c', '.ps1', '.py'), 'resources': ('.svg', '.ico', '.in'),
+    'tests': ('.c', '.h', '.sh', '.ps1', '.py'), 'resources': ('.svg', '.ico', '.in'),
     'docs': ('.md', '.webp', '.txt'), 'imports': ('.def',),
 }.items():
     source.extend(p.relative_to(ROOT).as_posix() for p in sorted((ROOT / folder).rglob('*'))

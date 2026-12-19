@@ -14,7 +14,7 @@
 ## 编译
 
 - Linux 或 WSL 安装 Clang、lld-link、Python 3.9+，执行 `sh scripts/build-linux.sh`。
-- Windows 安装 Python 3.9+ 和 Visual Studio C++ 工具，在 x64 Native Tools 命令提示符执行 `scripts\\build-windows.cmd`。
+- Windows 安装 Python 3.9+ 和 Visual Studio C++ 工具，在 x64 Native Tools 命令提示符执行 `scripts\build-windows.cmd`。
 
 两条路径都生成根目录下的 `AutoHideCN.exe`。清单、资源和对象文件位于 `build/`。更新 SVG 后用 Inkscape 1.x 和 `python3 scripts/make_icon.py` 重建 ICO。正常编译直接使用仓库内的 ICO。
 
@@ -24,4 +24,4 @@
 
 发布前在[更新日志](../CHANGELOG.md)中将待发布内容归入对应的 `## X.Y.Z - YYYY-MM-DD` 标题。候选版的标题也要带上 `-rc.N`。更新版本后重新编译，再运行 `python3 scripts/release.py`。输出位于 `dist/`。
 
-推送到 main 且 VERSION 发生变化时，发行工作流检查标签、重新构建并提取对应的中文更新记录。也可手动触发。已有标签不会被覆盖。仅修改工作流或整理文档不会发布新版本。
+推送到 main 且 VERSION 发生变化时，发行工作流调用 CI 构建和测试，校验通过后使用同一份产物及对应的中文更新记录发布。也可手动触发。已有标签不会被覆盖。仅修改工作流或整理文档不会发布新版本。

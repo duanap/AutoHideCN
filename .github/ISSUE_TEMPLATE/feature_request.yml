@@ -1,0 +1,23 @@
+name: 功能建议
+description: 提出新功能或改进现有交互
+title: "[建议] "
+body:
+  - type: textarea
+    id: scenario
+    attributes:
+      label: 使用场景
+      description: 你想完成什么操作？目前遇到了什么困难？
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 希望程序如何响应
+      description: 请说明触发方式和预期效果。
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: 现有替代办法或参考示例
+      description: 如需上传截图，请先遮挡个人信息。
