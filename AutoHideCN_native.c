@@ -1,6 +1,6 @@
 /*
  * AutoHideCN - simplified Chinese desktop icon auto-hide utility.
- * v1.5.0-rc.1: native DPI-aware settings with light and dark system themes.
+ * v1.5.0-rc.2: native DPI-aware settings with light and dark system themes.
  * Pure Win32 / no CRT build for a portable Windows x64 EXE.
  * Independent implementation; no original SoftwareOK code or resources.
  * Compiles with clang -target x86_64-pc-windows-msvc and lld-link.
@@ -220,6 +220,7 @@ API HANDLE CreateMutexW(void*, BOOL, LPCWSTR);
 API DWORD GetLastError(void);
 API BOOL CloseHandle(HANDLE);
 API ULONGLONG GetTickCount64(void);
+API HINSTANCE ShellExecuteW(HWND,LPCWSTR,LPCWSTR,LPCWSTR,LPCWSTR,int);
 API void *GetProcAddress(HMODULE, const char*);
 API void ExitProcess(UINT);
 API BOOL SetProcessDPIAware(void);
@@ -320,14 +321,14 @@ static const WCHAR run_name[] = L"AutoHideCN";
 enum {
   ID_ENABLED=101, ID_SECONDS, ID_DBLCLICK,
   ID_STARTUP, ID_MINIMIZED, ID_TOPMOST,
-  ID_APPLY,
+  ID_APPLY, ID_GITHUB,
   ID_TRAY_OPEN=300, ID_TRAY_HIDE, ID_TRAY_SHOW, ID_TRAY_PAUSE, ID_TRAY_EXIT
 };
 enum { MSG_TRAY=WM_APP+1, MSG_MOUSE=WM_APP+2, MSG_SHOW=WM_APP+3, MSG_DESKTOP=WM_APP+4,
        TIMER_HIDE=1, TIMER_RECOVER=2, TIMER_NOTICE=3, TIMER_TRAY=4, TIMER_TOGGLE=5 };
 static HINSTANCE instance;
 static HANDLE mutex;
-static HWND main_window, desktop_list, desktop_root, desktop_view, seconds_edit, save_button;
+static HWND main_window, desktop_list, desktop_root, desktop_view, seconds_edit, save_button, github_button;
 static HWND enabled_switch, dblclick_switch;
 static HWND startup_switch, minimized_switch, topmost_switch;
 static HHOOK mouse_hook;
@@ -783,7 +784,7 @@ static void apply_theme(HWND window) {
   DwmSetWindowAttribute(window,33,&corner,sizeof(corner));
   DwmSetWindowAttribute(window,38,&backdrop,sizeof(backdrop));
   InvalidateRect(window,0,FALSE);
-  HWND children[]={enabled_switch,seconds_edit,dblclick_switch,startup_switch,minimized_switch,topmost_switch,save_button};
+  HWND children[]={enabled_switch,seconds_edit,dblclick_switch,startup_switch,minimized_switch,topmost_switch,github_button,save_button};
   for(UINT i=0;i<COUNT(children);i++)if(children[i])InvalidateRect(children[i],0,TRUE);
 }
 #define LABEL (DT_LEFT|DT_VCENTER|DT_SINGLELINE)
@@ -826,8 +827,8 @@ static void paint_layout(HDC dc) {
   rounded(dc,278,98,84,32,4,colors.panel,GetFocus()==seconds_edit?colors.accent:colors.secondary);
   text_at(dc,L"秒",372,90,24,48,regular_font,colors.ink,LABEL);
   line(dc,16,396,404,396,colors.hair,1);
-  if(ui_notice[0])text_at(dc,ui_notice,16,403,270,58,small_font,notice_error?colors.error:colors.ink,DT_LEFT|0x10u);
-  else text_at(dc,L"关闭窗口后仍在托盘运行",16,396,270,68,small_font,colors.secondary,LABEL);
+  if(ui_notice[0])text_at(dc,ui_notice,16,403,186,58,small_font,notice_error?colors.error:colors.ink,DT_LEFT|0x10u);
+  else text_at(dc,L"关闭窗口后仍在托盘运行",16,396,186,68,small_font,colors.secondary,LABEL);
 }
 static void paint_switch(const DRAWITEMSTRUCT *di) {
   int id=(int)di->CtlID;
@@ -842,6 +843,41 @@ static void paint_switch(const DRAWITEMSTRUCT *di) {
   rounded(dc,324,11,40,20,10,on?accent:bg,on?accent:colors.secondary);
   COLORREF knob=on?colors.contrast:colors.secondary;
   rounded(dc,on?348:328,15,12,12,6,knob,knob);
+  if(di->itemState&ODS_FOCUS)DrawFocusRect(dc,&di->rcItem);
+}
+/* GitHub Octicons mark-github-16 at 2x. See LICENSE-Octicons.txt. */
+static void paint_github(const DRAWITEMSTRUCT *di) {
+  static const DWORD rows[32]={
+    0x000ff000u,0x007ffe00u,0x01ffff80u,0x03ffffc0u,
+    0x07ffffe0u,0x0ffffff0u,0x1ffffff8u,0x3f1ff8fcu,
+    0x3f0000fcu,0x7f0000feu,0x7f0000feu,0x7f0000feu,
+    0xfe00007fu,0xfe00007fu,0xfe00007fu,0xfe00007fu,
+    0xfe00007fu,0xfe00007fu,0xfe00007fu,0xff0000ffu,
+    0x7f8001feu,0x7fc003feu,0x79f81ffeu,0x3cf81ffcu,
+    0x3c700ffcu,0x1e000ff8u,0x0f000ff0u,0x07d00fe0u,
+    0x03f00fc0u,0x00f00f80u,0x00700e00u,0x00000000u
+  };
+  HDC dc=di->hDC;
+  COLORREF ink=ui_hover[ID_GITHUB]?colors.accent:colors.ink;
+  fill_area(dc,0,0,84,34,colors.bg);
+  if(ui_hover[ID_GITHUB] || (di->itemState&ODS_SELECTED))
+    rounded(dc,0,0,84,34,5,colors.hover,colors.hair);
+  int size=scale(16);
+  HBRUSH brush=CreateSolidBrush(ink);
+  for(int y=0;y<size;y++){
+    DWORD bits=rows[(y*32+15)/size];
+    int start=-1;
+    for(int x=0;x<=size;x++){
+      BOOL set=x<size && (bits & (0x80000000u >> ((x*32+15)/size)));
+      if(set && start<0)start=x;
+      if(!set && start>=0){
+        RECT r={scale(6)+start,scale(9)+y,scale(6)+x,scale(9)+y+1};
+        FillRect(dc,&r,brush);start=-1;
+      }
+    }
+  }
+  DeleteObject(brush);
+  text_at(dc,L"GitHub",27,0,57,34,regular_font,ink,LABEL);
   if(di->itemState&ODS_FOCUS)DrawFocusRect(dc,&di->rcItem);
 }
 static void paint_action_button(const DRAWITEMSTRUCT *di) {
@@ -880,6 +916,7 @@ static void layout_ui(void) {
   move_control(startup_switch,24,237,372,42);
   move_control(minimized_switch,24,285,372,42);
   move_control(topmost_switch,24,333,372,42);
+  move_control(github_button,208,413,84,34);
   move_control(save_button,300,413,104,34);
   InvalidateRect(main_window,0,TRUE);
 }
@@ -894,6 +931,7 @@ static void create_ui(void) {
   startup_switch=control(L"BUTTON",L"开机自动启动",BS_OWNERDRAW|WS_TABSTOP,24,237,372,42,ID_STARTUP,0);
   minimized_switch=control(L"BUTTON",L"启动后隐藏至托盘",BS_OWNERDRAW|WS_TABSTOP,24,285,372,42,ID_MINIMIZED,0);
   topmost_switch=control(L"BUTTON",L"设置窗口置顶",BS_OWNERDRAW|WS_TABSTOP,24,333,372,42,ID_TOPMOST,0);
+  github_button=control(L"BUTTON",L"GitHub",BS_OWNERDRAW|WS_TABSTOP,208,413,84,34,ID_GITHUB,0);
   save_button=control(L"BUTTON",L"保存设置",BS_OWNERDRAW|WS_TABSTOP,300,413,104,34,ID_APPLY,0);
 
   checked(enabled_switch,enabled);
@@ -971,6 +1009,7 @@ static LRESULT window_proc(HWND window,UINT msg,WPARAM wp,LPARAM lp) {
     case WM_DRAWITEM:{const DRAWITEMSTRUCT* di=(const DRAWITEMSTRUCT*)(UINT_PTR)lp;
       if(!di)return 0;
       if(is_switch_id((int)di->CtlID)){paint_switch(di);return TRUE;}
+      if(di->CtlID==ID_GITHUB){paint_github(di);return TRUE;}
       if(di->CtlID==ID_APPLY){ paint_action_button(di); return TRUE; } return 0;}
     case WM_COMMAND:{
       int id=LOWORD(wp),code=(int)((UINT_PTR)wp>>16);
@@ -985,6 +1024,11 @@ static LRESULT window_proc(HWND window,UINT msg,WPARAM wp,LPARAM lp) {
           return 0;
         case ID_TRAY_SHOW:
           if(!set_icons_visible(1))MessageBoxW(window,L"显示失败：请确认系统已开启“显示桌面图标”。",app_name,MB_OK|MB_ICONWARNING);
+          return 0;
+        case ID_GITHUB:
+          if(code==BN_CLICKED && (INT_PTR)ShellExecuteW(window,L"open",
+              L"https://github.com/duanap/AutoHideDesktopIcons",0,0,SW_SHOWNORMAL)<=32)
+            notice(L"无法打开 GitHub，请检查默认浏览器",1);
           return 0;
         case ID_APPLY:
           apply_settings();
@@ -1086,7 +1130,7 @@ void Entry(void) {
   if(!start_minimized || !tray_registered){ShowWindow(window,SW_SHOWNORMAL);UpdateWindow(window);SetFocus(enabled_switch);}
   while(GetMessageW(&m,0,0,0)>0){
     if(m.message==WM_KEYDOWN && m.wParam==13){
-      if(GetFocus()==enabled_switch || GetFocus()==dblclick_switch || GetFocus()==startup_switch || GetFocus()==topmost_switch || GetFocus()==minimized_switch)
+      if(GetFocus()==github_button || GetFocus()==enabled_switch || GetFocus()==dblclick_switch || GetFocus()==startup_switch || GetFocus()==topmost_switch || GetFocus()==minimized_switch)
         SendMessageW(main_window,WM_COMMAND,(WPARAM)GetDlgCtrlID(GetFocus()),(LPARAM)(UINT_PTR)GetFocus());
       else SendMessageW(main_window,WM_COMMAND,ID_APPLY,0);
     }else if(!IsDialogMessageW(window,&m)){TranslateMessage(&m);DispatchMessageW(&m);}

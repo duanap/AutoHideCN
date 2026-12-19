@@ -1,6 +1,12 @@
-# AutoHideCN v1.5.0-rc.1
+# AutoHideCN v1.5.0-rc.2
 
 [下载发行版](https://github.com/duanap/AutoHideDesktopIcons/releases) · [中文更新日志](CHANGELOG.md) · [验证记录](TEST-RESULTS.md)
+
+![AutoHideCN 浅色与深色设置窗口设计预览](docs/preview.webp)
+
+*设计预览中的 10800 秒为输入上限，默认值为 5 秒。当前版本在「保存设置」左侧增加了 GitHub 入口。*
+
+点击 GitHub 图标或文字，可用默认浏览器打开[项目仓库](https://github.com/duanap/AutoHideDesktopIcons)。也可以按 Tab 选中后按 Enter 或空格。打开链接不会保存设置。
 
 **预发行版**。在 Releases 中下载 AutoHideCN.exe 或 windows-x64 便携包。升级前从托盘退出旧版本，保留原有 INI。请勿同时运行两个版本。
 
@@ -54,12 +60,12 @@ always_on_top=0
 | --- | --- |
 | `AutoHideCN_native.c` | 界面、桌面命中、鼠标钩子、计时、配置和托盘 |
 | `AutoHideCN.manifest` | Per-Monitor V2 DPI、版本和普通用户权限 |
-| `build_icon_res.py` | 图标、清单与 1.5.0-rc.1 版本资源；仅使用 Python 标准库 |
+| `build_icon_res.py` | 图标、清单与 1.5.0-rc.2 版本资源；仅使用 Python 标准库 |
 | `build-linux.sh`／`build-windows.cmd` | 原有构建入口，已更新 |
 | `tests/` | 核心逻辑、实机生命周期和 DPI 布局测试 |
 | `TEST-RESULTS.md` | 本次实际验证结果与未验证项目 |
 
-`make_icon.py` 仅在重新设计图标时需要 Pillow，正常构建使用已有 ICO。程序运行不依赖 Python 或 Pillow。
+`make_icon.py` 仅在重新设计图标时需要 Inkscape 1.x，正常构建使用已有 ICO。程序运行不依赖 Python 或 Pillow。
 
 ## 构建
 

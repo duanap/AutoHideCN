@@ -31,4 +31,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create v1.5.0-rc.1 AutoHideCN.exe dist/*.zip SHA256SUMS.txt --target "$GITHUB_SHA" --prerelease --title 'AutoHideCN v1.5.0-rc.1 · 原生深浅色设置界面' --notes-file notes.md
+          gh release create v1.5.0-rc.2 AutoHideCN.exe dist/*.zip SHA256SUMS.txt --target "$GITHUB_SHA" --prerelease --title 'AutoHideCN v1.5.0-rc.2 · 蓝色显示器图标与 GitHub 入口' --notes-file notes.md
+

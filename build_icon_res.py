@@ -37,15 +37,15 @@ def version_block(key, value=b'', children=b'', text=False):
     return struct.pack('<H', len(data)) + data[2:]
 
 strings = b''
-for key, value in [('FileDescription','桌面图标自动隐藏'), ('FileVersion','1.5.0.1'),
-                   ('ProductName','AutoHideCN'), ('ProductVersion','1.5.0-rc.1'),
+for key, value in [('FileDescription','桌面图标自动隐藏'), ('FileVersion','1.5.0.2'),
+                   ('ProductName','AutoHideCN'), ('ProductVersion','1.5.0-rc.2'),
                    ('OriginalFilename','AutoHideCN.exe')]:
     strings += align(version_block(key, (value+'\x00').encode('utf-16le'), text=True))
 table = version_block('080404B0', children=strings)
 info = version_block('StringFileInfo', children=align(table))
 translation = version_block('Translation', struct.pack('<HH', 0x0804, 1200))
 var = version_block('VarFileInfo', children=align(translation))
-fixed = struct.pack('<13I', 0xfeef04bd, 0x10000, 0x10005, 0x00001, 0x10005, 0x00001,
+fixed = struct.pack('<13I', 0xfeef04bd, 0x10000, 0x10005, 0x00002, 0x10005, 0x00002,
                     0x3f, 0, 0x40004, 1, 0, 0, 0)
 out += resource(16, 1, version_block('VS_VERSION_INFO', fixed, align(info)+align(var)))
 Path(__file__).with_name('AutoHideCN.res').write_bytes(out)

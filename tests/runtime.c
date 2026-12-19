@@ -51,8 +51,8 @@ int wmain(int argc,wchar_t **argv){
     UINT scales[]={96,120,144,168,192};
     for(int loop=0;loop<20;loop++)for(int s=0;s<5;s++){
       set_dpi(window,scales[s]);RECT client;GetClientRect(window,&client);
-      BOOL inside=TRUE,disjoint=TRUE;RECT boxes[7];
-      for(int id=101;id<=107;id++){
+      BOOL inside=TRUE,disjoint=TRUE;RECT boxes[8];
+      for(int id=101;id<=108;id++){
         HWND child=GetDlgItem(window,id);RECT *box=&boxes[id-101];GetWindowRect(child,box);
         MapWindowPoints(NULL,window,(POINT*)box,2);
         if(box->left<0||box->top<0||box->right>client.right||box->bottom>client.bottom)inside=FALSE;
@@ -169,3 +169,4 @@ int wmain(int argc,wchar_t **argv){
   if(!initially)ShowWindow(list,SW_HIDE);
   printf("Failures: %d\n",failures);return failures?1:0;
 }
+
