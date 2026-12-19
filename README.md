@@ -16,9 +16,9 @@
 
 </div>
 
-![AutoHideCN 浅色和深色设置窗口设计预览](docs/images/preview.webp)
+![AutoHideCN 浅色与深色设置窗口，含 GitHub 入口](docs/images/settings.png)
 
-*图中展示的是 10800 秒的输入上限。首次运行默认 5 秒。当前版本在「保存设置」左侧还有 GitHub 入口。*
+*设置窗口预览由当前源码模拟绘制。左侧为浅色模式，右侧为深色模式，隐藏延时为默认的 5 秒。*
 
 ## 下载与使用
 

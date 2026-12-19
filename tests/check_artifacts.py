@@ -5,6 +5,7 @@ import subprocess
 import sys
 from pathlib import Path
 from zipfile import ZipFile
+from check_icons import verify as verify_icons
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
 from version import ROOT, VERSION, FILE_VERSION
@@ -12,6 +13,7 @@ from version import ROOT, VERSION, FILE_VERSION
 dist = ROOT / 'dist'
 exe = dist / 'AutoHideCN.exe'
 data = exe.read_bytes()
+verify_icons(data)
 assert data == (ROOT / exe.name).read_bytes()
 assert 0 < len(data) <= 100 * 1024, len(data)
 assert (ROOT / 'build/AutoHideCN.manifest').read_bytes() in data

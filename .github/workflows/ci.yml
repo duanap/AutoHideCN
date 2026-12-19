@@ -44,6 +44,17 @@ jobs:
           cd "build/check/AutoHideCN-$version-source"
           sh scripts/build-linux.sh
           sh tests/run-portable.sh
+      - name: 核对 rc.3 历史发行附件
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download v1.5.0-rc.3 -p AutoHideCN.exe -p "*windows-x64.zip" -D build/rc3
+          cd build/rc3
+          sha256sum AutoHideCN.exe *.zip
+          unzip -p *.zip "*/AutoHideCN.exe" > portable.exe
+          cmp portable.exe AutoHideCN.exe
+          python3 ../../tests/check_icons.py AutoHideCN.exe
       - uses: actions/upload-artifact@v4
         if: inputs.publish_assets
         with:

@@ -30,7 +30,7 @@ source = ['VERSION', 'README.md', '.editorconfig', '.gitattributes', '.gitignore
 for folder, suffixes in {
     'src': ('.c', '.h'), 'scripts': ('.py', '.cmd', '.sh'),
     'tests': ('.c', '.h', '.sh', '.ps1', '.py'), 'resources': ('.svg', '.ico', '.in'),
-    'docs': ('.md', '.webp', '.txt'), 'imports': ('.def',),
+    'docs': ('.md', '.png', '.webp', '.txt'), 'imports': ('.def',),
 }.items():
     source.extend(p.relative_to(ROOT).as_posix() for p in sorted((ROOT / folder).rglob('*'))
                   if p.is_file() and p.suffix in suffixes and not p.is_symlink())
