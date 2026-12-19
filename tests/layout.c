@@ -1,7 +1,7 @@
 /* Test-only host: exercise the production WM_DPICHANGED handler without
  * changing monitor settings or adding a test mode to the released EXE. */
 #define Entry ApplicationEntry
-#include "../AutoHideCN_native.c"
+#include "../src/AutoHideCN_native.c"
 #undef Entry
 static LRESULT layout_proc(HWND window,UINT message,WPARAM wp,LPARAM lp){
   if(message==WM_APP+100){

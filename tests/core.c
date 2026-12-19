@@ -1,7 +1,7 @@
 /* Exercise the shipped parser, click tracker and atomic INI writer on Windows. */
 #include <stdio.h>
 #define Entry ApplicationEntry
-#include "../AutoHideCN_native.c"
+#include "../src/AutoHideCN_native.c"
 #undef Entry
 API BOOL SetEnvironmentVariableW(LPCWSTR,LPCWSTR);
 static int failures,checks;

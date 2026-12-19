@@ -1,6 +1,6 @@
 /*
  * AutoHideCN - simplified Chinese desktop icon auto-hide utility.
- * v1.5.0-rc.2: native DPI-aware settings with light and dark system themes.
+ * Native DPI-aware settings with light and dark system themes.
  * Pure Win32 / no CRT build for a portable Windows x64 EXE.
  * Independent implementation; no original SoftwareOK code or resources.
  * Compiles with clang -target x86_64-pc-windows-msvc and lld-link.
@@ -845,7 +845,7 @@ static void paint_switch(const DRAWITEMSTRUCT *di) {
   rounded(dc,on?348:328,15,12,12,6,knob,knob);
   if(di->itemState&ODS_FOCUS)DrawFocusRect(dc,&di->rcItem);
 }
-/* GitHub Octicons mark-github-16 at 2x. See LICENSE-Octicons.txt. */
+/* GitHub Octicons mark-github-16 at 2x. See licenses/Octicons-MIT.txt. */
 static void paint_github(const DRAWITEMSTRUCT *di) {
   static const DWORD rows[32]={
     0x000ff000u,0x007ffe00u,0x01ffff80u,0x03ffffc0u,

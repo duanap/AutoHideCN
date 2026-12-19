@@ -3,7 +3,7 @@ from pathlib import Path
 from subprocess import check_output
 from struct import pack
 
-root = Path(__file__).resolve().parent
+root = Path(__file__).resolve().parents[1] / 'resources'
 sizes = (16, 20, 24, 32, 40, 48, 64, 256)
 directory = pack('<HHH', 0, 1, len(sizes))
 data = bytearray()
