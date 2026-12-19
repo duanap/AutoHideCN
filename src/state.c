@@ -1,0 +1,36 @@
+#include "app.h"
+
+APP_INTERNAL const WCHAR app_name[] = L"桌面图标自动隐藏";
+APP_INTERNAL const WCHAR window_class[] = L"AutoHideCN.MainWindow.3";
+APP_INTERNAL const WCHAR config_section[] = L"Config";
+APP_INTERNAL const WCHAR run_path[] = L"Software\\Microsoft\\Windows\\CurrentVersion\\Run";
+APP_INTERNAL const WCHAR run_name[] = L"AutoHideCN";
+APP_INTERNAL HINSTANCE instance;
+APP_INTERNAL HANDLE mutex;
+APP_INTERNAL HWND main_window, desktop_list, desktop_root, desktop_view, seconds_edit, save_button, github_button;
+APP_INTERNAL HWND enabled_switch, dblclick_switch;
+APP_INTERNAL HWND startup_switch, minimized_switch, topmost_switch;
+APP_INTERNAL HHOOK mouse_hook;
+APP_INTERNAL HICON app_icon;
+APP_INTERNAL HFONT regular_font,section_font,small_font,button_font;
+APP_INTERNAL HBRUSH edit_brush;
+APP_INTERNAL WNDPROC button_proc,edit_proc;
+APP_INTERNAL BOOL ui_check_state[256],ui_hover[256];
+APP_INTERNAL HANDLE visibility_hook,desktop_process;
+APP_INTERNAL PVOID remote_hit;
+APP_INTERNAL BOOL remote_timeout,paused,tray_registered,shutting_down;
+APP_INTERNAL UINT taskbar_created, dpi=96;
+APP_INTERNAL WCHAR ini_file[1024];
+APP_INTERNAL BOOL enabled=1,double_click_toggle=1;
+APP_INTERNAL BOOL start_minimized=0,always_on_top=0;
+APP_INTERNAL BOOL hidden=0,owned_hidden=0,known_desktop=0;
+APP_INTERNAL ULONGLONG last_reveal=0;
+APP_INTERNAL WCHAR ui_notice[120];
+APP_INTERNAL BOOL notice_error;
+APP_INTERNAL BOOL click_pending,click_released,click_burst,click_ready,left_down;
+APP_INTERNAL BOOL toggle_pending,toggle_show;
+APP_INTERNAL HWND toggle_list;
+APP_INTERNAL POINT toggle_point;
+APP_INTERNAL DWORD click_time;
+APP_INTERNAL POINT click_point;
+APP_INTERNAL int seconds=5;

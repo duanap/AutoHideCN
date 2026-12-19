@@ -3,7 +3,16 @@
 #include <stdint.h>
 #define __declspec(x)
 #define memset test_memset
+#ifdef TEST_SEPARATE
+#include "../src/core/mouse.h"
+#include "../src/core/validation.h"
+#include "../src/core/timer.h"
+#include "../src/core/text.h"
+#include "../src/ui/settings.h"
+#include "../src/ui/controls.h"
+#else
 #include "../src/AutoHideCN_native.c"
+#endif
 #undef memset
 
 static int checks, failures;
@@ -15,6 +24,7 @@ static void reset_clicks(void) { click_pending=click_released=click_burst=click_
 int GetSystemMetrics(int id) { (void)id; return 4; }
 UINT GetDoubleClickTime(void) { return 500; }
 #include "logic_cases.h"
+#include "timer_cases.h"
 
 static RECT boxes[8];
 int MulDiv(int a,int b,int c) { return (a*b+c/2)/c; }
@@ -53,6 +63,7 @@ static void check_layout(void) {
 }
 int main(void) {
   check_logic();
+  check_timer();
   check_layout();
   printf("%d checks, %d failures\n",checks,failures);
   return failures!=0;

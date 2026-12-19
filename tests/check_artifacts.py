@@ -38,6 +38,10 @@ for kind in ('source', 'windows-x64'):
             assert z.read(name + '/' + target) == (ROOT / license_path).read_bytes()
         if kind == 'source':
             assert not any(p.endswith('.exe') for p in entries)
+            for module in (ROOT / 'src').rglob('*'):
+                if module.suffix in ('.c', '.h'):
+                    relative = module.relative_to(ROOT).as_posix()
+                    assert z.read(name + '/' + relative) == module.read_bytes(), relative
             assert {'tests/logic_cases.h', 'scripts/version.py', 'tests/run-portable.sh',
                     'src/AutoHideCN_native.c', 'resources/AutoHideCN.ico', 'VERSION'} <= entries
         else:

@@ -59,7 +59,7 @@
 
 采用 C11 和原生 Win32 API，使用 GDI 绘制设置界面。项目独立实现，不包含 SoftwareOK 原版代码或资源。
 
-- [目录与构建](docs/build.md)
+- [源码结构](docs/architecture.md) · [目录与构建](docs/build.md)
 - [配置与升级](docs/configuration.md)
 - [测试方法](docs/testing.md) · [历史验证记录](docs/test-results.md)
 
