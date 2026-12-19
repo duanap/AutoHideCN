@@ -7,7 +7,8 @@ set --
 for src in src/*.c src/*/*.c; do
   [ "$src" != src/AutoHideCN_native.c ] || continue
   obj="build/modules/$(echo "$src" | tr / _).o"
-  gcc -std=c11 -O2 -Wall -Wextra -Werror -fshort-wchar -fno-builtin \
+  # Use the same freestanding options as scripts/build-linux.sh before auditing imports.
+  gcc -std=c11 -O2 -fno-stack-protector -Wall -Wextra -Werror -fshort-wchar -fno-builtin \
     '-D__declspec(x)=' -Dmemset=test_memset -ffunction-sections -fdata-sections \
     -c "$src" -o "$obj"
   set -- "$@" "$obj"
